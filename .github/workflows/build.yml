@@ -25,10 +25,8 @@ jobs:
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
         7z x sdk.7z -o./SDK
-        echo "=== BUSCANDO EL ARCHIVO QUE FALTA ==="
-        find ./SDK -name "foobar2000-mac-class-suffix.h" || echo "NO SE ENCUENTRA EL ARCHIVO"
-        echo "=== ESTRUCTURA DE LA CARPETA SDK ==="
-        ls -R ./SDK | head -n 50
+        # Copiamos el archivo que falta a la carpeta de helpers-mac
+        cp ./SDK/foobar2000/foo_sample/foobar2000-mac-class-suffix.h ./SDK/foobar2000/helpers-mac/
 
     - name: Build foobar2000 SDK Libraries
       run: |
@@ -41,8 +39,9 @@ jobs:
 
     - name: Compile Component
       run: |
+        # Añadimos la ruta de foo_sample y helpers-mac
         clang++ -std=c++20 -shared -fPIC \
-          -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac \
+          -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac -I SDK/foobar2000/foo_sample \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
