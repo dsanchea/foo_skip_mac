@@ -44,20 +44,15 @@ double SkipLogic::parseTime(const std::string& s) {
 }
 
 bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
-    // CAMBIO 1: Usar .get() en lugar de la conversión implícita o el antiguo .get_ptr()
     if (!skip_config::cfg_enabled.get()) return false;
     if (track.is_empty()) return false;
 
-    // CAMBIO 2: Usar .get() para obtener el string
     const char* query = skip_config::cfg_query.get();
     if (!query || !*query) return false;
 
     try {
-        // Use the advanced search filter engine
-        search_filter::ptr filter;
-        // CAMBIO 3: La API moderna usa create() en lugar de create_filter()
-        // y el método para comprobar si es válido es is_valid() en lugar de is_empty()
-        search_filter_manager::get()->create(query, filter);
+        // CORREGIDO: create() devuelve el puntero directamente
+        search_filter::ptr filter = search_filter_manager::get()->create(query);
         if (!filter.is_valid()) return false;
 
         metadb_handle_list list;
@@ -69,8 +64,10 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
         filter->test_multi(list, mask.get_ptr());
         return mask[0];
     } catch (const std::exception& e) {
-        // CAMBIO 4: Usar formatted_log_t para evitar el error de concatenación
-        console::formatted_log_t("foo_skip_mac: query evaluation failed: %s", e.what());
+        // CORREGIDO: Usamos pfc::string_formatter en lugar de formatted_log_t
+        pfc::string_formatter msg;
+        msg << "foo_skip_mac: query evaluation failed: " << e.what();
+        console::error(msg);
         return false;
     } catch (...) {
         console::error("foo_skip_mac: unknown error evaluating skip query");
