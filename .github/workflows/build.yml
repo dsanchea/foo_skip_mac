@@ -25,16 +25,14 @@ jobs:
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
         7z x sdk.7z -o./SDK-extracted
-        
-        # Buscamos la carpeta que contiene el SDK (la que tiene el archivo foobar2000.h)
-        # y la movemos a ./SDK
-        SDK_FOLDER=$(find ./SDK-extracted -name "foobar2000.h" -exec dirname {} \; | head -n 1)
-        # La carpeta que contiene foobar2000.h es la carpeta "SDK", pero necesitamos su padre
-        mv "$SDK_FOLDER/.." ./SDK
+        # El SDK se extrae creando una carpeta llamada 'foobar2000'
+        # La renombramos a 'SDK' para que coincida con lo que espera el compilador
+        mv ./SDK-extracted/foobar2000 ./SDK
 
     - name: Build foobar2000 SDK Libraries
       run: |
         SDK_DIR=./SDK
+        # Compilamos las librerías del SDK. Nota: Puede fallar si Xcode es muy nuevo.
         xcodebuild -project $SDK_DIR/pfc/pfc.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/SDK/foobar2000_SDK.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/shared/shared.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
@@ -43,6 +41,7 @@ jobs:
 
     - name: Compile Component
       run: |
+        # Ajustamos la ruta de inclusión. Ahora el SDK está en ./SDK/foobar2000
         clang++ -std=c++17 -shared -fPIC \
           -I . -I SDK/foobar2000 \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
