@@ -73,9 +73,10 @@
 }
 
 - (void)loadSettings {
-    self.enableCheckbox.state = skip_config::cfg_enabled ? NSControlStateValueOn : NSControlStateValueOff;
-    self.skipManualCheckbox.state = skip_config::cfg_skip_manual ? NSControlStateValueOn : NSControlStateValueOff;
-    self.queryField.stringValue = [NSString stringWithUTF8String:skip_config::cfg_query.get_ptr()];
+    self.enableCheckbox.state = skip_config::cfg_enabled.get() ? NSControlStateValueOn : NSControlStateValueOff;
+    self.skipManualCheckbox.state = skip_config::cfg_skip_manual.get() ? NSControlStateValueOn : NSControlStateValueOff;
+    // CORREGIDO: Cambiado get_ptr() por get()
+    self.queryField.stringValue = [NSString stringWithUTF8String:skip_config::cfg_query.get()];
 }
 
 - (void)saveSettings {
