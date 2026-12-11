@@ -39,7 +39,12 @@ public:
 
             // 1) Full track skip?
             if (SkipLogic::shouldSkipTrack(p_track)) {
-                console::formatter() << "foo_skip_mac: skipping track (query matched)";
+                // CORREGIDO: Usamos pfc::string_formatter para evitar el error del operador <<
+                pfc::string_formatter msg;
+                msg << "foo_skip_mac: skipping track (query matched)";
+                console::print(msg);
+                
+                // Ask the player to go to the next track
                 static_api_ptr_t<playback_control> pc;
                 pc->start(playback_control::track_command_next);
                 return;
@@ -48,9 +53,11 @@ public:
             // 2) Partial skip via SKIP tag
             m_intervals = SkipLogic::parseSkipTag(p_track);
             if (!m_intervals.empty()) {
+                // If the beginning should be skipped, seek immediately
                 double pos = 0.0;
                 static_api_ptr_t<playback_control> pc;
-                if (pc->get_now_playing(p_track)) {
+                if (pc->get_now_playing(p_track)) { // still the same
+                    // seek past the first interval if it starts at 0
                     for (const auto& iv : m_intervals) {
                         if (iv.start <= 0.05) {
                             double target = (iv.end < 0.0) ? 999999.0 : iv.end;
@@ -61,7 +68,9 @@ public:
                 }
             }
         } catch (const std::exception& e) {
-            console::formatter() << "foo_skip_mac: exception in on_playback_new_track: " << e.what();
+            pfc::string_formatter msg;
+            msg << "foo_skip_mac: exception in on_playback_new_track: " << e.what();
+            console::print(msg);
         } catch (...) {
             console::error("foo_skip_mac: unknown exception in on_playback_new_track");
         }
@@ -79,10 +88,12 @@ public:
             if (m_intervals.empty()) return;
 
             if (SkipLogic::isInSkipInterval(p_time, m_intervals)) {
+                // Find the end of the current interval and jump there
                 for (const auto& iv : m_intervals) {
                     if (p_time >= iv.start && (iv.end < 0.0 || p_time < iv.end)) {
                         static_api_ptr_t<playback_control> pc;
                         if (iv.end < 0.0) {
+                            // skip to next track
                             pc->start(playback_control::track_command_next);
                         } else {
                             pc->playback_seek(iv.end);
@@ -92,10 +103,12 @@ public:
                 }
             }
         } catch (...) {
+            // never let exceptions escape
         }
     }
 
     void on_playback_seek(double p_time) override {
+        // reset pending seek if user seeks manually
         m_pending_seek = -1.0;
     }
 
@@ -104,6 +117,7 @@ public:
         m_pending_seek = -1.0;
     }
 
+    // unused
     void on_playback_starting(play_control::t_track_command, bool) override {}
     void on_playback_pause(bool) override {}
     void on_playback_edited(metadb_handle_ptr) override {}
