@@ -38,9 +38,9 @@ jobs:
 
     - name: Compile Component
       run: |
-        # CAMBIO CLAVE: Ahora usamos C++20 en lugar de C++17
+        # Añadimos -I SDK para que encuentre la carpeta pfc
         clang++ -std=c++20 -shared -fPIC \
-          -I . -I SDK/foobar2000 \
+          -I . -I SDK -I SDK/foobar2000 \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
