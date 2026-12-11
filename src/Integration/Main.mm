@@ -1,7 +1,6 @@
 #include "../fb2k_sdk.h"
 #include "../Core/SkipConfig.h"
 #include "../Core/SkipLogic.h"
-#import "../UI/SkipPreferences.h"
 
 DECLARE_COMPONENT_VERSION(
     "Skip Track (Mac)",
@@ -14,35 +13,16 @@ DECLARE_COMPONENT_VERSION(
 
 VALIDATE_COMPONENT_FILENAME("foo_skip_mac.component");
 
-// ---------------------------------------------------------------------------
-// Preferences page (macOS version)
-// ---------------------------------------------------------------------------
 namespace {
 
-static const GUID guid_preferences = { 0x9c4e7a2b, 0x1d3f, 0x4e8a, { 0x9b, 0x5c, 0x6d, 0x7e, 0x8f, 0x90, 0xa1, 0xb2 } };
-
-class skip_preferences_page : public preferences_page {
+// Clase auxiliar para ejecutar la acción de saltar en el hilo principal
+class skip_to_next_callback : public main_thread_callback {
 public:
-    const char* get_name() override { return "Skip Track (Mac)"; }
-    GUID get_guid() override { return guid_preferences; }
-    GUID get_parent_guid() override { return preferences_page::guid_tools; }
-
-    // CORREGIDO: Firma correcta para macOS (sin HWND, sin argumentos)
-    service_ptr instantiate() override {
-        SkipPreferencesController* vc = [[SkipPreferencesController alloc] init];
-        // Envolvemos el NSViewController para que el SDK lo entienda
-        return fb2k::wrapNSObject(vc);
+    void callback_run() override {
+        static_api_ptr_t<playback_control> pc;
+        pc->start(playback_control::track_command_next);
     }
 };
-
-FB2K_SERVICE_FACTORY(skip_preferences_page);
-
-} // namespace
-
-// ---------------------------------------------------------------------------
-// Play callback – the core skipping logic
-// ---------------------------------------------------------------------------
-namespace {
 
 class skip_play_callback : public play_callback_static {
 public:
@@ -66,8 +46,9 @@ public:
                 msg << "foo_skip_mac: skipping track (query matched)";
                 console::print(msg);
                 
-                static_api_ptr_t<playback_control> pc;
-                pc->start(playback_control::track_command_next);
+                // CORREGIDO: Usamos main_thread_callback en lugar de llamar a playback_control directamente
+                main_thread_callback::ptr callback = new service_impl_t<skip_to_next_callback>();
+                callback->add_to_queue();
                 return;
             }
 
@@ -111,7 +92,9 @@ public:
                     if (p_time >= iv.start && (iv.end < 0.0 || p_time < iv.end)) {
                         static_api_ptr_t<playback_control> pc;
                         if (iv.end < 0.0) {
-                            pc->start(playback_control::track_command_next);
+                            // CORREGIDO: También usamos main_thread_callback aquí
+                            main_thread_callback::ptr callback = new service_impl_t<skip_to_next_callback>();
+                            callback->add_to_queue();
                         } else {
                             pc->playback_seek(iv.end);
                         }
@@ -132,7 +115,6 @@ public:
         m_pending_seek = -1.0;
     }
 
-    // unused
     void on_playback_starting(play_control::t_track_command, bool) override {}
     void on_playback_pause(bool) override {}
     void on_playback_edited(metadb_handle_ptr) override {}
