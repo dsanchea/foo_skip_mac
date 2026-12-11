@@ -3,9 +3,7 @@ name: Build foo_skip_mac
 on:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-  workflow_dispatch: # Esto es lo que activa el botón "Run workflow"
+  workflow_dispatch:
 
 jobs:
   build-macos:
@@ -20,13 +18,20 @@ jobs:
       with:
         xcode-version: latest-stable
 
+    # NUEVO PASO: Descargar el SDK de foobar2000 para Mac
+    - name: Download foobar2000 SDK
+      run: |
+        # Descargamos el SDK de Mac desde el repositorio oficial
+        curl -L -o foobar2000_SDK.zip https://github.com/reupen/foobar2000-sdk-mac/archive/refs/heads/master.zip
+        unzip foobar2000_SDK.zip
+        # Movemos la carpeta SDK a un lugar accesible
+        mv foobar2000-sdk-mac-master/SDK ./SDK
+
     - name: Compile Component
       run: |
-        # Aquí van los comandos de compilación.
-        # Como no tenemos el archivo .xcodeproj, usamos clang directamente.
-        # Ajusta estas rutas si tus archivos están en otras carpetas.
+        # Ahora incluimos la carpeta SDK recién descargada en el compilador
         clang++ -std=c++17 -shared -fPIC \
-          -I src -I src/Core -I src/Integration -I src/UI \
+          -I . -I src -I src/Core -I src/Integration -I src/UI \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
