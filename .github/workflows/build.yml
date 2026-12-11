@@ -18,19 +18,19 @@ jobs:
       with:
         xcode-version: latest-stable
 
-    # NUEVO PASO: Descargar y extraer el SDK oficial (formato .7z)
+    # NUEVO PASO: Instalar p7zip para poder extraer el archivo .7z
+    - name: Install p7zip
+      run: brew install p7zip
+
     - name: Download and Extract foobar2000 SDK
       run: |
-        # Usamos la URL oficial que has encontrado
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
-        # Usamos 7zz (la versión de 7-Zip instalada en macOS runners) para extraer
-        7zz x sdk.7z -o./SDK
-        # Verificamos que la carpeta SDK se ha creado
+        # Usamos '7z' que es el comando que instala Homebrew con p7zip
+        7z x sdk.7z -o./SDK
         ls -la ./SDK
 
     - name: Compile Component
       run: |
-        # Incluimos la carpeta SDK recién extraída
         clang++ -std=c++17 -shared -fPIC \
           -I . -I SDK -I src -I src/Core -I src/Integration -I src/UI \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
