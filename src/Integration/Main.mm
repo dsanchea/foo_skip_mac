@@ -24,7 +24,8 @@ namespace {
 
 static const GUID guid_preferences = { 0x9c4e7a2b, 0x1d3f, 0x4e8a, { 0x9b, 0x5c, 0x6d, 0x7e, 0x8f, 0x90, 0xa1, 0xb2 } };
 
-class skip_preferences_page : public preferences_page {
+// CORREGIDO: Usamos preferences_page_impl en lugar de preferences_page
+class skip_preferences_page : public preferences_page_impl<SkipPreferencesController> {
 public:
     const char* get_name() override {
         return "Skip Track (Mac)";
@@ -36,12 +37,6 @@ public:
 
     GUID get_parent_guid() override {
         return preferences_page::guid_tools;   // under Tools
-    }
-
-    preferences_page_instance::ptr instantiate(HWND parent, preferences_page_callback::ptr callback) override {
-        // On macOS we use the NSObject wrapper path
-        SkipPreferencesController* vc = [[SkipPreferencesController alloc] init];
-        return fb2k::wrapNSObject(vc);
     }
 };
 
@@ -71,14 +66,7 @@ public:
             if (p_track.is_empty()) return;
 
             // 1) Full track skip?
-            bool manual = false;
-            // We treat the track as "manual" if the user just selected it.
-            // For simplicity we rely on the cfg_skip_manual flag for now.
             if (SkipLogic::shouldSkipTrack(p_track)) {
-                if (!skip_config::cfg_skip_manual) {
-                    // Check if this was a manual selection – simplified:
-                    // for the first version we always honour the query when enabled.
-                }
                 console::formatter() << "foo_skip_mac: skipping track (query matched)";
                 // Ask the player to go to the next track
                 static_api_ptr_t<playback_control> pc;
