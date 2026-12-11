@@ -25,7 +25,6 @@ jobs:
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
         7z x sdk.7z -o./SDK
-        # Copiamos el archivo que falta a la carpeta de helpers-mac (por si acaso)
         cp ./SDK/foobar2000/foo_sample/foobar2000-mac-class-suffix.h ./SDK/foobar2000/helpers-mac/
 
     - name: Build foobar2000 SDK Libraries
@@ -39,12 +38,25 @@ jobs:
 
     - name: Compile Component
       run: |
-        # Compilación y enlazado final prueba
+        # Buscamos las librerías .a generadas por xcodebuild
+        PFC_LIB=$(find SDK -name "libpfc*.a" | head -n 1)
+        SDK_LIB=$(find SDK -name "libfoobar2000_SDK.a" | head -n 1)
+        HELPERS_LIB=$(find SDK -name "libfoobar2000_SDK_helpers.a" | head -n 1)
+        SHARED_LIB=$(find SDK -name "libshared.a" | head -n 1)
+        CLIENT_LIB=$(find SDK -name "libfoobar2000_component_client.a" | head -n 1)
+        
+        # Mostramos las rutas encontradas para depurar
+        echo "PFC: $PFC_LIB"
+        echo "SDK: $SDK_LIB"
+        echo "HELPERS: $HELPERS_LIB"
+        echo "SHARED: $SHARED_LIB"
+        echo "CLIENT: $CLIENT_LIB"
+
+        # Compilamos pasando las rutas completas de las librerías
         clang++ -std=c++20 -shared -fPIC \
           -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac -I SDK/foobar2000/foo_sample \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
-          -L SDK/pfc -L SDK/foobar2000/SDK -L SDK/foobar2000/helpers -L SDK/foobar2000/shared -L SDK/foobar2000/foobar2000_component_client \
-          -lpfc-Mac -lfoobar2000_SDK -lfoobar2000_SDK_helpers -lshared -lfoobar2000_component_client \
+          "$PFC_LIB" "$SDK_LIB" "$HELPERS_LIB" "$SHARED_LIB" "$CLIENT_LIB" \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
 
