@@ -18,20 +18,21 @@ jobs:
       with:
         xcode-version: latest-stable
 
-    # NUEVO PASO: Descargar el SDK de foobar2000 para Mac
-    - name: Download foobar2000 SDK
+    # NUEVO PASO: Descargar y extraer el SDK oficial (formato .7z)
+    - name: Download and Extract foobar2000 SDK
       run: |
-        # Descargamos el SDK de Mac desde el repositorio oficial
-        curl -L -o foobar2000_SDK.zip https://github.com/reupen/foobar2000-sdk-mac/archive/refs/heads/master.zip
-        unzip foobar2000_SDK.zip
-        # Movemos la carpeta SDK a un lugar accesible
-        mv foobar2000-sdk-mac-master/SDK ./SDK
+        # Usamos la URL oficial que has encontrado
+        curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
+        # Usamos 7zz (la versión de 7-Zip instalada en macOS runners) para extraer
+        7zz x sdk.7z -o./SDK
+        # Verificamos que la carpeta SDK se ha creado
+        ls -la ./SDK
 
     - name: Compile Component
       run: |
-        # Ahora incluimos la carpeta SDK recién descargada en el compilador
+        # Incluimos la carpeta SDK recién extraída
         clang++ -std=c++17 -shared -fPIC \
-          -I . -I src -I src/Core -I src/Integration -I src/UI \
+          -I . -I SDK -I src -I src/Core -I src/Integration -I src/UI \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
