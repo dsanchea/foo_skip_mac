@@ -73,9 +73,10 @@
 }
 
 - (void)loadSettings {
+    // Aseguramos que lee el estado actual de las variables
     self.enableCheckbox.state = skip_config::cfg_enabled.get() ? NSControlStateValueOn : NSControlStateValueOff;
     self.skipManualCheckbox.state = skip_config::cfg_skip_manual.get() ? NSControlStateValueOn : NSControlStateValueOff;
-    // CORREGIDO: Cambiado get_ptr() por get()
+    // CORREGIDO: get_ptr() -> get()
     self.queryField.stringValue = [NSString stringWithUTF8String:skip_config::cfg_query.get()];
 }
 
