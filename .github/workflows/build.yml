@@ -39,7 +39,7 @@ jobs:
 
     - name: Compile Component
       run: |
-        # Compilación y enlazado final
+        # Compilación y enlazado final prueba
         clang++ -std=c++20 -shared -fPIC \
           -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac -I SDK/foobar2000/foo_sample \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
