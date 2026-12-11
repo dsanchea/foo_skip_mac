@@ -18,21 +18,22 @@ jobs:
       with:
         xcode-version: latest-stable
 
-    # NUEVO PASO: Instalar p7zip para poder extraer el archivo .7z
     - name: Install p7zip
       run: brew install p7zip
 
     - name: Download and Extract foobar2000 SDK
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
-        # Usamos '7z' que es el comando que instala Homebrew con p7zip
         7z x sdk.7z -o./SDK
-        ls -la ./SDK
+        # Verificamos qué hay dentro para depurar si vuelve a fallar
+        find ./SDK -name "foobar2000.h"
 
     - name: Compile Component
       run: |
+        # Usamos -I . para que busque recursivamente desde la raíz del proyecto
+        # y -I SDK para que busque dentro de la carpeta del SDK
         clang++ -std=c++17 -shared -fPIC \
-          -I . -I SDK -I src -I src/Core -I src/Integration -I src/UI \
+          -I . -I SDK \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
