@@ -24,15 +24,15 @@ jobs:
     - name: Download and Extract foobar2000 SDK
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
-        7z x sdk.7z -o./SDK-extracted
-        # El SDK se extrae creando una carpeta llamada 'foobar2000'
-        # La renombramos a 'SDK' para que coincida con lo que espera el compilador
-        mv ./SDK-extracted/foobar2000 ./SDK
+        # Extraemos directamente en ./SDK sin crear subcarpetas extra
+        7z x sdk.7z -o./SDK
+        # Listamos para verificar que 'pfc' y 'foobar2000' están en la raíz de ./SDK
+        ls -la ./SDK
 
     - name: Build foobar2000 SDK Libraries
       run: |
         SDK_DIR=./SDK
-        # Compilamos las librerías del SDK. Nota: Puede fallar si Xcode es muy nuevo.
+        # Compilamos las librerías del SDK
         xcodebuild -project $SDK_DIR/pfc/pfc.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/SDK/foobar2000_SDK.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/shared/shared.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
@@ -41,7 +41,7 @@ jobs:
 
     - name: Compile Component
       run: |
-        # Ajustamos la ruta de inclusión. Ahora el SDK está en ./SDK/foobar2000
+        # Compilamos tu componente
         clang++ -std=c++17 -shared -fPIC \
           -I . -I SDK/foobar2000 \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
