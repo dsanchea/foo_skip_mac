@@ -15,15 +15,6 @@ VALIDATE_COMPONENT_FILENAME("foo_skip_mac.component");
 
 namespace {
 
-// Clase auxiliar para ejecutar la acción de saltar en el hilo principal
-class skip_to_next_callback : public main_thread_callback {
-public:
-    void callback_run() override {
-        static_api_ptr_t<playback_control> pc;
-        pc->start(playback_control::track_command_next);
-    }
-};
-
 class skip_play_callback : public play_callback_static {
 public:
     unsigned get_flags() override {
@@ -46,9 +37,11 @@ public:
                 msg << "foo_skip_mac: skipping track (query matched)";
                 console::print(msg);
                 
-                // CORREGIDO: Usamos main_thread_callback en lugar de llamar a playback_control directamente
-                main_thread_callback::ptr callback = new service_impl_t<skip_to_next_callback>();
-                callback->add_to_queue();
+                // CORREGIDO: Usamos fb2k::inMainThread para saltar de forma segura
+                fb2k::inMainThread([this] {
+                    static_api_ptr_t<playback_control> pc;
+                    pc->start(playback_control::track_command_next);
+                });
                 return;
             }
 
@@ -90,12 +83,14 @@ public:
             if (SkipLogic::isInSkipInterval(p_time, m_intervals)) {
                 for (const auto& iv : m_intervals) {
                     if (p_time >= iv.start && (iv.end < 0.0 || p_time < iv.end)) {
-                        static_api_ptr_t<playback_control> pc;
                         if (iv.end < 0.0) {
-                            // CORREGIDO: También usamos main_thread_callback aquí
-                            main_thread_callback::ptr callback = new service_impl_t<skip_to_next_callback>();
-                            callback->add_to_queue();
+                            // CORREGIDO: También usamos fb2k::inMainThread aquí
+                            fb2k::inMainThread([] {
+                                static_api_ptr_t<playback_control> pc;
+                                pc->start(playback_control::track_command_next);
+                            });
                         } else {
+                            static_api_ptr_t<playback_control> pc;
                             pc->playback_seek(iv.end);
                         }
                         break;
