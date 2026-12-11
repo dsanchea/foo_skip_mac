@@ -38,9 +38,9 @@ jobs:
 
     - name: Compile Component
       run: |
-        # Añadimos -I SDK para que encuentre la carpeta pfc
+        # Añadimos todas las rutas posibles para los headers de Mac
         clang++ -std=c++20 -shared -fPIC \
-          -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac \
+          -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac -I SDK/foobar2000/SDK/mac \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
