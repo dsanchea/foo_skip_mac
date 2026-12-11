@@ -11,6 +11,6 @@ extern cfg_bool   cfg_skip_manual;
 extern cfg_string cfg_query;
 
 // Defaults
-inline constexpr const char* default_query = 1;
+inline constexpr const char* default_query = "1";
 
 } // namespace skip_config
