@@ -1,0 +1,38 @@
+name: Build foo_skip_mac
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch: # Esto es lo que activa el botón "Run workflow"
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: latest-stable
+
+    - name: Compile Component
+      run: |
+        # Aquí van los comandos de compilación.
+        # Como no tenemos el archivo .xcodeproj, usamos clang directamente.
+        # Ajusta estas rutas si tus archivos están en otras carpetas.
+        clang++ -std=c++17 -shared -fPIC \
+          -I src -I src/Core -I src/Integration -I src/UI \
+          src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
+          -framework Cocoa -framework Foundation \
+          -o foo_skip_mac.fb2k-component
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: foo_skip_mac-component
+        path: foo_skip_mac.fb2k-component
