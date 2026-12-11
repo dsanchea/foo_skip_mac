@@ -25,14 +25,16 @@ jobs:
       run: |
         curl -L -o sdk.7z https://www.foobar2000.org/downloads/SDK-2026-12-03.7z
         7z x sdk.7z -o./SDK-extracted
-        # El SDK se extrae en una carpeta con fecha; la renombramos para estandarizar
-        mv ./SDK-extracted/SDK-* ./SDK
+        
+        # Buscamos la carpeta que contiene el SDK (la que tiene el archivo foobar2000.h)
+        # y la movemos a ./SDK
+        SDK_FOLDER=$(find ./SDK-extracted -name "foobar2000.h" -exec dirname {} \; | head -n 1)
+        # La carpeta que contiene foobar2000.h es la carpeta "SDK", pero necesitamos su padre
+        mv "$SDK_FOLDER/.." ./SDK
 
-    # PASO CLAVE: Compilar las librerías estáticas del SDK (solo la primera vez)
     - name: Build foobar2000 SDK Libraries
       run: |
         SDK_DIR=./SDK
-        # Ajustamos el target de macOS porque Xcode moderno rechaza el original
         xcodebuild -project $SDK_DIR/pfc/pfc.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/SDK/foobar2000_SDK.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/shared/shared.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
@@ -41,10 +43,14 @@ jobs:
 
     - name: Compile Component
       run: |
-        # La ruta de inclusión correcta para <SDK/foobar2000.h> es -I SDK/foobar2000
-        # Nota: Aún faltaría enlazar las librerías .a generadas; esto es un intento inicial.
         clang++ -std=c++17 -shared -fPIC \
           -I . -I SDK/foobar2000 \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           -framework Cocoa -framework Foundation \
           -o foo_skip_mac.fb2k-component
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: foo_skip_mac-component
+        path: foo_skip_mac.fb2k-component
