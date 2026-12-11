@@ -27,9 +27,10 @@ public:
     GUID get_guid() override { return guid_preferences; }
     GUID get_parent_guid() override { return preferences_page::guid_tools; }
 
-    // Implementación específica para macOS
-    preferences_page_instance::ptr instantiate(HWND parent, preferences_page_callback::ptr callback) override {
+    // CORREGIDO: Firma correcta para macOS (sin HWND, sin argumentos)
+    service_ptr instantiate() override {
         SkipPreferencesController* vc = [[SkipPreferencesController alloc] init];
+        // Envolvemos el NSViewController para que el SDK lo entienda
         return fb2k::wrapNSObject(vc);
     }
 };
