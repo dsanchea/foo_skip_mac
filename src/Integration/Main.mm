@@ -1,10 +1,8 @@
 #include "../fb2k_sdk.h"
 #include "../Core/SkipConfig.h"
 #include "../Core/SkipLogic.h"
+#import "../UI/SkipPreferences.h"
 
-// ---------------------------------------------------------------------------
-// Component version
-// ---------------------------------------------------------------------------
 DECLARE_COMPONENT_VERSION(
     "Skip Track (Mac)",
     "1.0.0",
@@ -15,6 +13,30 @@ DECLARE_COMPONENT_VERSION(
 );
 
 VALIDATE_COMPONENT_FILENAME("foo_skip_mac.component");
+
+// ---------------------------------------------------------------------------
+// Preferences page (macOS version)
+// ---------------------------------------------------------------------------
+namespace {
+
+static const GUID guid_preferences = { 0x9c4e7a2b, 0x1d3f, 0x4e8a, { 0x9b, 0x5c, 0x6d, 0x7e, 0x8f, 0x90, 0xa1, 0xb2 } };
+
+class skip_preferences_page : public preferences_page {
+public:
+    const char* get_name() override { return "Skip Track (Mac)"; }
+    GUID get_guid() override { return guid_preferences; }
+    GUID get_parent_guid() override { return preferences_page::guid_tools; }
+
+    // Implementación específica para macOS
+    preferences_page_instance::ptr instantiate(HWND parent, preferences_page_callback::ptr callback) override {
+        SkipPreferencesController* vc = [[SkipPreferencesController alloc] init];
+        return fb2k::wrapNSObject(vc);
+    }
+};
+
+FB2K_SERVICE_FACTORY(skip_preferences_page);
+
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Play callback – the core skipping logic
@@ -39,12 +61,10 @@ public:
 
             // 1) Full track skip?
             if (SkipLogic::shouldSkipTrack(p_track)) {
-                // CORREGIDO: Usamos pfc::string_formatter para evitar el error del operador <<
                 pfc::string_formatter msg;
                 msg << "foo_skip_mac: skipping track (query matched)";
                 console::print(msg);
                 
-                // Ask the player to go to the next track
                 static_api_ptr_t<playback_control> pc;
                 pc->start(playback_control::track_command_next);
                 return;
@@ -53,11 +73,9 @@ public:
             // 2) Partial skip via SKIP tag
             m_intervals = SkipLogic::parseSkipTag(p_track);
             if (!m_intervals.empty()) {
-                // If the beginning should be skipped, seek immediately
                 double pos = 0.0;
                 static_api_ptr_t<playback_control> pc;
-                if (pc->get_now_playing(p_track)) { // still the same
-                    // seek past the first interval if it starts at 0
+                if (pc->get_now_playing(p_track)) {
                     for (const auto& iv : m_intervals) {
                         if (iv.start <= 0.05) {
                             double target = (iv.end < 0.0) ? 999999.0 : iv.end;
@@ -88,12 +106,10 @@ public:
             if (m_intervals.empty()) return;
 
             if (SkipLogic::isInSkipInterval(p_time, m_intervals)) {
-                // Find the end of the current interval and jump there
                 for (const auto& iv : m_intervals) {
                     if (p_time >= iv.start && (iv.end < 0.0 || p_time < iv.end)) {
                         static_api_ptr_t<playback_control> pc;
                         if (iv.end < 0.0) {
-                            // skip to next track
                             pc->start(playback_control::track_command_next);
                         } else {
                             pc->playback_seek(iv.end);
@@ -103,12 +119,10 @@ public:
                 }
             }
         } catch (...) {
-            // never let exceptions escape
         }
     }
 
     void on_playback_seek(double p_time) override {
-        // reset pending seek if user seeks manually
         m_pending_seek = -1.0;
     }
 
