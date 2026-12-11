@@ -36,29 +36,48 @@ jobs:
         xcodebuild -project $SDK_DIR/foobar2000/helpers/foobar2000_SDK_helpers.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
         xcodebuild -project $SDK_DIR/foobar2000/foobar2000_component_client/foobar2000_component_client.xcodeproj -configuration Release MACOSX_DEPLOYMENT_TARGET=12.0
 
-    - name: Compile Component
+    - name: Compile and Package Component
       run: |
-        # Buscamos las librerías .a generadas por xcodebuild
+        # 1. Buscamos las librerías .a
         PFC_LIB=$(find SDK -name "libpfc*.a" | head -n 1)
         SDK_LIB=$(find SDK -name "libfoobar2000_SDK.a" | head -n 1)
         HELPERS_LIB=$(find SDK -name "libfoobar2000_SDK_helpers.a" | head -n 1)
         SHARED_LIB=$(find SDK -name "libshared.a" | head -n 1)
         CLIENT_LIB=$(find SDK -name "libfoobar2000_component_client.a" | head -n 1)
-        
-        # Mostramos las rutas encontradas para depurar
-        echo "PFC: $PFC_LIB"
-        echo "SDK: $SDK_LIB"
-        echo "HELPERS: $HELPERS_LIB"
-        echo "SHARED: $SHARED_LIB"
-        echo "CLIENT: $CLIENT_LIB"
 
-        # Compilamos pasando las rutas completas de las librerías
+        # 2. Compilamos el binario (sin extensión, como pide macOS)
         clang++ -std=c++20 -shared -fPIC \
           -I . -I SDK -I SDK/foobar2000 -I SDK/foobar2000/helpers-mac -I SDK/foobar2000/foo_sample \
           src/Core/*.cpp src/Integration/*.mm src/UI/*.mm \
           "$PFC_LIB" "$SDK_LIB" "$HELPERS_LIB" "$SHARED_LIB" "$CLIENT_LIB" \
           -framework Cocoa -framework Foundation \
-          -o foo_skip_mac.fb2k-component
+          -o foo_skip_mac
+
+        # 3. Creamos la estructura del bundle de macOS
+        mkdir -p mac/foo_skip_mac.component/Contents/MacOS
+        mv foo_skip_mac mac/foo_skip_mac.component/Contents/MacOS/foo_skip_mac
+
+        # 4. Creamos el Info.plist
+        cat > mac/foo_skip_mac.component/Contents/Info.plist << 'EOF'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleExecutable</key>
+            <string>foo_skip_mac</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.dsanchez.foo_skip_mac</string>
+            <key>CFBundlePackageType</key>
+            <string>BNDL</string>
+        </dict>
+        </plist>
+        EOF
+
+        # 5. Firmamos el componente (firma ad-hoc para que macOS lo acepte)
+        codesign --force --sign - mac/foo_skip_mac.component
+
+        # 6. Empaquetamos todo en el .fb2k-component final
+        zip -r foo_skip_mac.fb2k-component mac
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
