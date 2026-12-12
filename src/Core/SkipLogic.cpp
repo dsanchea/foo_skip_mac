@@ -48,11 +48,10 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
     }
     if (track.is_empty()) return false;
 
-    // COPIA LOCAL para evitar el puntero colgante si cfg_query cambia desde la UI
-    std::string queryCopy = skip_config::cfg_query.get();
+    // CORREGIDO: Usamos .c_str() para convertir pfc::string8 a const char*
+    std::string queryCopy = skip_config::cfg_query.get().c_str();
     const char* query = queryCopy.c_str();
     
-    // Log de depuración: mostramos la query que vamos a usar
     pfc::string_formatter msg;
     msg << "foo_skip_mac: evaluating query: " << query;
     console::print(msg);
@@ -77,7 +76,6 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
 
         filter->test_multi(list, mask.get_ptr());
         
-        // Log de depuración: mostramos el resultado de la evaluación
         pfc::string_formatter result_msg;
         result_msg << "foo_skip_mac: query result for track: " << (mask[0] ? "MATCH (skip)" : "NO MATCH (play)");
         console::print(result_msg);
