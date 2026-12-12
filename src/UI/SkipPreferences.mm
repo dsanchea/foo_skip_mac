@@ -8,6 +8,9 @@
 - (BOOL)isFlipped { return YES; }
 @end
 
+@interface SkipPreferencesController () <NSTextFieldDelegate>
+@end
+
 @implementation SkipPreferencesController
 
 - (void)loadView {
@@ -58,6 +61,7 @@
     self.queryField.placeholderString = @"%play_count% GREATER 0";
     [self.queryField setTarget:self];
     [self.queryField setAction:@selector(settingChanged:)];
+    self.queryField.delegate = self;
     [self.view addSubview:self.queryField];
     y += 34;
 
@@ -75,13 +79,16 @@
 - (void)loadSettings {
     self.enableCheckbox.state = skip_config::cfg_enabled.get() ? NSControlStateValueOn : NSControlStateValueOff;
     self.skipManualCheckbox.state = skip_config::cfg_skip_manual.get() ? NSControlStateValueOn : NSControlStateValueOff;
+
+    // Hacemos una copia LOCAL del string para evitar el puntero colgante
+    std::string queryCopy = skip_config::cfg_query.get();
     
-    // Cargamos la query de la configuración, y si está vacía, usamos la por defecto
-    const char* query = skip_config::cfg_query.get();
-    if (!query || !*query) {
+    if (queryCopy.empty()) {
+        // Si está vacía, persistimos el valor por defecto
+        skip_config::cfg_query = "%play_count% GREATER 0";
         self.queryField.stringValue = @"%play_count% GREATER 0";
     } else {
-        self.queryField.stringValue = [NSString stringWithUTF8String:query];
+        self.queryField.stringValue = [NSString stringWithUTF8String:queryCopy.c_str()];
     }
 }
 
@@ -92,12 +99,14 @@
     // Guardamos la query en la configuración
     const char* newQuery = [self.queryField.stringValue UTF8String];
     skip_config::cfg_query = newQuery;
-    
-    // NOTA: No usamos flush() porque no existe en esta versión del SDK.
-    // foobar2000 guardará el valor automáticamente al aplicar los cambios o cerrar.
 }
 
 - (void)settingChanged:(id)sender {
+    [self saveSettings];
+}
+
+// Se llama cuando el usuario termina de editar (Enter o pierde el foco)
+- (void)controlTextDidEndEditing:(NSNotification *)notification {
     [self saveSettings];
 }
 
