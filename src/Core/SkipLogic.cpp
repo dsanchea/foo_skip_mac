@@ -48,7 +48,7 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
     if (track.is_empty()) return false;
 
     // FORZAMOS LA QUERY para evitar que lea una configuración vacía guardada
-    const char* query = "%play_count% GREATER 0";
+    const char* query = skip_config::cfg_query.get();
     
     // Log de depuración: mostramos la query que vamos a usar
     pfc::string_formatter msg;
