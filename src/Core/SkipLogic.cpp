@@ -47,12 +47,9 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
     }
     if (track.is_empty()) return false;
 
-    const char* query = skip_config::cfg_query.get();
-    if (!query || !*query) {
-        console::print("foo_skip_mac: query is empty");
-        return false;
-    }
-
+    // FORZAMOS LA QUERY para evitar que lea una configuración vacía guardada
+    const char* query = "%play_count% GREATER 0";
+    
     // Log de depuración: mostramos la query que vamos a usar
     pfc::string_formatter msg;
     msg << "foo_skip_mac: evaluating query: " << query;
