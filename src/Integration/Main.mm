@@ -15,25 +15,22 @@ DECLARE_COMPONENT_VERSION(
 VALIDATE_COMPONENT_FILENAME("foo_skip_mac.component");
 
 // ---------------------------------------------------------------------------
-// Preferences page
+// Preferences page (versión Mac)
 // ---------------------------------------------------------------------------
 namespace {
 
 static const GUID guid_preferences = { 0x9c4e7a2b, 0x1d3f, 0x4e8a, { 0x9b, 0x5c, 0x6d, 0x7e, 0x8f, 0x90, 0xa1, 0xb2 } };
 
-// Usamos preferences_page_impl y le pasamos el NSViewController
-class skip_preferences_page : public preferences_page_impl<SkipPreferencesController> {
+class skip_preferences_page : public preferences_page {
 public:
-    const char* get_name() override {
-        return "Skip Track (Mac)";
-    }
+    const char* get_name() override { return "Skip Track (Mac)"; }
+    GUID get_guid() override { return guid_preferences; }
+    GUID get_parent_guid() override { return preferences_page::guid_tools; }
 
-    GUID get_guid() override {
-        return guid_preferences;
-    }
-
-    GUID get_parent_guid() override {
-        return preferences_page::guid_tools;   // under Tools
+    // En macOS, instantiate() no lleva argumentos y devuelve service_ptr
+    service_ptr instantiate() override {
+        SkipPreferencesController* vc = [[SkipPreferencesController alloc] init];
+        return fb2k::wrapNSObject(vc);
     }
 };
 
@@ -42,7 +39,7 @@ FB2K_SERVICE_FACTORY(skip_preferences_page);
 } // namespace
 
 // ---------------------------------------------------------------------------
-// Play callback – the core skipping logic
+// Play callback
 // ---------------------------------------------------------------------------
 namespace {
 
@@ -62,7 +59,6 @@ public:
 
             if (p_track.is_empty()) return;
 
-            // 1) Full track skip?
             if (SkipLogic::shouldSkipTrack(p_track)) {
                 pfc::string_formatter msg;
                 msg << "foo_skip_mac: skipping track (query matched)";
@@ -75,7 +71,6 @@ public:
                 return;
             }
 
-            // 2) Partial skip via SKIP tag
             m_intervals = SkipLogic::parseSkipTag(p_track);
             if (!m_intervals.empty()) {
                 double pos = 0.0;
