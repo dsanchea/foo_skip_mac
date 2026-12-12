@@ -3,6 +3,7 @@
 #include <sstream>
 #include <algorithm>
 #include <cctype>
+#include <string>
 
 namespace {
 
@@ -47,13 +48,19 @@ bool SkipLogic::shouldSkipTrack(metadb_handle_ptr track) {
     }
     if (track.is_empty()) return false;
 
-    // FORZAMOS LA QUERY para evitar que lea una configuración vacía guardada
-    const char* query = skip_config::cfg_query.get();
+    // COPIA LOCAL para evitar el puntero colgante si cfg_query cambia desde la UI
+    std::string queryCopy = skip_config::cfg_query.get();
+    const char* query = queryCopy.c_str();
     
     // Log de depuración: mostramos la query que vamos a usar
     pfc::string_formatter msg;
     msg << "foo_skip_mac: evaluating query: " << query;
     console::print(msg);
+
+    if (queryCopy.empty()) {
+        console::print("foo_skip_mac: query is empty, not skipping");
+        return false;
+    }
 
     try {
         search_filter::ptr filter = search_filter_manager::get()->create(query);
