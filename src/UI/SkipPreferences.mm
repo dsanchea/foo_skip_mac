@@ -93,9 +93,8 @@
     const char* newQuery = [self.queryField.stringValue UTF8String];
     skip_config::cfg_query = newQuery;
     
-    // Notificamos a foobar2000 que la configuración ha cambiado (importante para el botón Apply)
-    // Esta línea es la clave para que el cambio se guarde en el disco
-    fb2k::configStore::get()->flush();
+    // NOTA: No usamos flush() porque no existe en esta versión del SDK.
+    // foobar2000 guardará el valor automáticamente al aplicar los cambios o cerrar.
 }
 
 - (void)settingChanged:(id)sender {
