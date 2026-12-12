@@ -73,17 +73,29 @@
 }
 
 - (void)loadSettings {
-    // Aseguramos que lee el estado actual de las variables
     self.enableCheckbox.state = skip_config::cfg_enabled.get() ? NSControlStateValueOn : NSControlStateValueOff;
     self.skipManualCheckbox.state = skip_config::cfg_skip_manual.get() ? NSControlStateValueOn : NSControlStateValueOff;
-    // CORREGIDO: get_ptr() -> get()
-    self.queryField.stringValue = [NSString stringWithUTF8String:skip_config::cfg_query.get()];
+    
+    // Cargamos la query de la configuración, y si está vacía, usamos la por defecto
+    const char* query = skip_config::cfg_query.get();
+    if (!query || !*query) {
+        self.queryField.stringValue = @"%play_count% GREATER 0";
+    } else {
+        self.queryField.stringValue = [NSString stringWithUTF8String:query];
+    }
 }
 
 - (void)saveSettings {
     skip_config::cfg_enabled = (self.enableCheckbox.state == NSControlStateValueOn);
     skip_config::cfg_skip_manual = (self.skipManualCheckbox.state == NSControlStateValueOn);
-    skip_config::cfg_query = [self.queryField.stringValue UTF8String];
+    
+    // Guardamos la query en la configuración
+    const char* newQuery = [self.queryField.stringValue UTF8String];
+    skip_config::cfg_query = newQuery;
+    
+    // Notificamos a foobar2000 que la configuración ha cambiado (importante para el botón Apply)
+    // Esta línea es la clave para que el cambio se guarde en el disco
+    fb2k::configStore::get()->flush();
 }
 
 - (void)settingChanged:(id)sender {
