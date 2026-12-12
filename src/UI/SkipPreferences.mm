@@ -25,7 +25,6 @@
     CGFloat labelX = 20;
     CGFloat controlX = 20;
 
-    // Enable checkbox
     self.enableCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(controlX, y, 300, 20)];
     self.enableCheckbox.buttonType = NSButtonTypeSwitch;
     self.enableCheckbox.title = @"Enable track skipping";
@@ -35,7 +34,6 @@
     [self.view addSubview:self.enableCheckbox];
     y += 28;
 
-    // Skip manual checkbox
     self.skipManualCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(controlX, y, 400, 20)];
     self.skipManualCheckbox.buttonType = NSButtonTypeSwitch;
     self.skipManualCheckbox.title = @"Skip even manually selected tracks";
@@ -45,7 +43,6 @@
     [self.view addSubview:self.skipManualCheckbox];
     y += 36;
 
-    // Query label
     NSTextField* qLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(labelX, y, 200, 17)];
     qLabel.stringValue = @"Skip query:";
     qLabel.editable = NO;
@@ -55,7 +52,6 @@
     [self.view addSubview:qLabel];
     y += 22;
 
-    // Query text field
     self.queryField = [[NSTextField alloc] initWithFrame:NSMakeRect(controlX, y, 440, 24)];
     self.queryField.font = [NSFont systemFontOfSize:12];
     self.queryField.placeholderString = @"%play_count% GREATER 0";
@@ -65,7 +61,6 @@
     [self.view addSubview:self.queryField];
     y += 34;
 
-    // Help text
     self.helpLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(labelX, y, 440, 60)];
     self.helpLabel.stringValue = @"Examples:\n%play_count% GREATER 0\n%rating% IS 1 OR %last_played% DURING LAST 8 HOURS\n\nSKIP tag examples: -0:01:25   3:00-   0:30-2:00";
     self.helpLabel.editable = NO;
@@ -80,11 +75,10 @@
     self.enableCheckbox.state = skip_config::cfg_enabled.get() ? NSControlStateValueOn : NSControlStateValueOff;
     self.skipManualCheckbox.state = skip_config::cfg_skip_manual.get() ? NSControlStateValueOn : NSControlStateValueOff;
 
-    // Hacemos una copia LOCAL del string para evitar el puntero colgante
-    std::string queryCopy = skip_config::cfg_query.get();
+    // CORREGIDO: Usamos .c_str() para convertir pfc::string8 a const char*
+    std::string queryCopy = skip_config::cfg_query.get().c_str();
     
     if (queryCopy.empty()) {
-        // Si está vacía, persistimos el valor por defecto
         skip_config::cfg_query = "%play_count% GREATER 0";
         self.queryField.stringValue = @"%play_count% GREATER 0";
     } else {
@@ -96,7 +90,6 @@
     skip_config::cfg_enabled = (self.enableCheckbox.state == NSControlStateValueOn);
     skip_config::cfg_skip_manual = (self.skipManualCheckbox.state == NSControlStateValueOn);
     
-    // Guardamos la query en la configuración
     const char* newQuery = [self.queryField.stringValue UTF8String];
     skip_config::cfg_query = newQuery;
 }
@@ -105,7 +98,6 @@
     [self saveSettings];
 }
 
-// Se llama cuando el usuario termina de editar (Enter o pierde el foco)
 - (void)controlTextDidEndEditing:(NSNotification *)notification {
     [self saveSettings];
 }
