@@ -1,6 +1,7 @@
 #include "../fb2k_sdk.h"
 #include "../Core/SkipConfig.h"
 #include "../Core/SkipLogic.h"
+#import "../UI/SkipPreferences.h"
 
 DECLARE_COMPONENT_VERSION(
     "Skip Track (Mac)",
@@ -12,6 +13,33 @@ DECLARE_COMPONENT_VERSION(
 );
 
 VALIDATE_COMPONENT_FILENAME("foo_skip_mac.component");
+
+// ---------------------------------------------------------------------------
+// Preferences page
+// ---------------------------------------------------------------------------
+namespace {
+
+static const GUID guid_preferences = { 0x9c4e7a2b, 0x1d3f, 0x4e8a, { 0x9b, 0x5c, 0x6d, 0x7e, 0x8f, 0x90, 0xa1, 0xb2 } };
+
+// Usamos preferences_page_impl y le pasamos el NSViewController
+class skip_preferences_page : public preferences_page_impl<SkipPreferencesController> {
+public:
+    const char* get_name() override {
+        return "Skip Track (Mac)";
+    }
+
+    GUID get_guid() override {
+        return guid_preferences;
+    }
+
+    GUID get_parent_guid() override {
+        return preferences_page::guid_tools;   // under Tools
+    }
+};
+
+FB2K_SERVICE_FACTORY(skip_preferences_page);
+
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Play callback – the core skipping logic
@@ -40,7 +68,6 @@ public:
                 msg << "foo_skip_mac: skipping track (query matched)";
                 console::print(msg);
                 
-                // Usamos fb2k::inMainThread para saltar de forma segura
                 fb2k::inMainThread([] {
                     static_api_ptr_t<playback_control> pc;
                     pc->start(playback_control::track_command_next);
